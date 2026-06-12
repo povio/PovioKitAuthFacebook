@@ -21,7 +21,7 @@
 
 ## Requirements
 
-- iOS 16.0+
+- iOS 18.0+
 - Swift 6.0+
 - Xcode 15+
 - A Facebook App ID and Client Token (configured in the [Meta for Developers](https://developers.facebook.com) console)

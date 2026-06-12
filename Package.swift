@@ -6,7 +6,7 @@ import PackageDescription
 let package = Package(
   name: "PovioKitAuthFacebook",
   platforms: [
-    .iOS(.v16)
+    .iOS(.v18)
   ],
   products: [
     .library(name: "PovioKitAuthFacebook", targets: ["PovioKitAuthFacebook"])
@@ -23,18 +23,12 @@ let package = Package(
         .product(name: "FacebookLogin", package: "facebook-ios-sdk")
       ],
       path: "Sources",
-      resources: [.copy("Resources/PrivacyInfo.xcprivacy")],
-      swiftSettings: [
-        .swiftLanguageMode(.v6)
-      ]
+      resources: [.copy("Resources/PrivacyInfo.xcprivacy")]
     ),
     .testTarget(
       name: "PovioKitAuthFacebookTests",
       dependencies: ["PovioKitAuthFacebook"],
-      path: "Tests",
-      swiftSettings: [
-        .swiftLanguageMode(.v6)
-      ]
+      path: "Tests"
     )
   ]
 )
