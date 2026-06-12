@@ -7,7 +7,7 @@
         <img src="https://img.shields.io/badge/SPM-Swift-lightgrey.svg" />
     </a>
     <a href="https://www.swift.org" alt="Swift">
-        <img src="https://img.shields.io/badge/Swift-5-orange.svg" />
+        <img src="https://img.shields.io/badge/Swift-6-orange.svg" />
     </a>
     <a href="./LICENSE" alt="License">
         <img src="https://img.shields.io/badge/License-MIT-red.svg" />
@@ -22,7 +22,7 @@
 ## Requirements
 
 - iOS 16.0+
-- Swift 5.9+
+- Swift 6.0+
 - Xcode 15+
 - A Facebook App ID and Client Token (configured in the [Meta for Developers](https://developers.facebook.com) console)
 
