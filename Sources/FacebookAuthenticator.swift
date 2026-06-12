@@ -97,7 +97,7 @@ public extension FacebookAuthenticator {
     guard let token = AccessToken.current else {
       throw Error.invalidIdentityToken
     }
-    try await deletePermissions(with: token)
+    try await deletePermissions(withTokenString: token.tokenString)
     signOut()
   }
 }
@@ -219,7 +219,18 @@ extension FacebookAuthenticator {
 
 // MARK: - Private Methods
 private extension FacebookAuthenticator {
-  func signIn(with permissions: [String], on presentingViewController: UIViewController) async throws -> AccessToken {
+  /// The minimal, `Sendable` slice of an access token the sign-in flow needs.
+  ///
+  /// We never carry the FB SDK's non-`Sendable` `AccessToken` across a
+  /// continuation boundary; we extract these two values on the main actor and
+  /// pass them around instead.
+  struct TokenInfo: Sendable {
+    let tokenString: String
+    let expiresAt: Date
+  }
+
+  @MainActor
+  func signIn(with permissions: [String], on presentingViewController: UIViewController) async throws -> TokenInfo {
     try await withCheckedThrowingContinuation { continuation in
       provider.logIn(permissions: permissions, from: presentingViewController) { result, error in
         let outcome = Self.mapLoginResult(
@@ -230,20 +241,17 @@ private extension FacebookAuthenticator {
           error: error
         )
         switch outcome {
-        case .success:
-          if let token = result?.token {
-            continuation.resume(returning: token)
-          } else {
-            continuation.resume(throwing: Error.invalidIdentityToken)
-          }
+        case .success(let token):
+          continuation.resume(returning: TokenInfo(tokenString: token.tokenString, expiresAt: token.expiresAt))
         case .failure(let error):
           continuation.resume(throwing: error)
         }
       }
     }
   }
-  
-  func fetchUserDetails(with token: AccessToken) async throws -> Response {
+
+  @MainActor
+  func fetchUserDetails(with token: TokenInfo) async throws -> Response {
     try await withCheckedThrowingContinuation { continuation in
       let request = GraphRequest(
         graphPath: "me",
@@ -258,7 +266,7 @@ private extension FacebookAuthenticator {
           from: result,
           error: error,
           tokenString: token.tokenString,
-          expiresAt: token.expirationDate
+          expiresAt: token.expiresAt
         )
         switch outcome {
         case .success(let response):
@@ -269,8 +277,9 @@ private extension FacebookAuthenticator {
       }
     }
   }
-  
-  func refreshCurrentAccessToken() async throws -> AccessToken {
+
+  @MainActor
+  func refreshCurrentAccessToken() async throws -> TokenInfo {
     try await withCheckedThrowingContinuation { continuation in
       AccessToken.refreshCurrentAccessToken { _, _, error in
         if let error {
@@ -281,17 +290,18 @@ private extension FacebookAuthenticator {
           continuation.resume(throwing: Error.invalidIdentityToken)
           return
         }
-        continuation.resume(returning: token)
+        continuation.resume(returning: TokenInfo(tokenString: token.tokenString, expiresAt: token.expirationDate))
       }
     }
   }
-  
-  func deletePermissions(with token: AccessToken) async throws {
+
+  @MainActor
+  func deletePermissions(withTokenString tokenString: String) async throws {
     try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Swift.Error>) in
       let request = GraphRequest(
         graphPath: "me/permissions",
         parameters: [:],
-        tokenString: token.tokenString,
+        tokenString: tokenString,
         httpMethod: "DELETE",
         flags: .doNotInvalidateTokenOnError
       )
